@@ -285,7 +285,7 @@ def shifted(mesh, by):
     return dict(mesh, pos=mesh["pos"] - by)
 
 
-def build_wand(game, folder, meshes, output):
+def build_wand(game, folder, meshes, valve, output):
     bundle, can, grip = Bundle(game, WEAPON), Bundle(game, CAN), Bundle(game, GRIP)
     art = Art(bundle, can, folder)
     materials = [ref(art.material(name)) for name in meshes]
@@ -298,6 +298,7 @@ def build_wand(game, folder, meshes, output):
     empty = art.mesh("flamethrower_empty", dict(
         pos=np.zeros((3, 3)), nrm=np.tile([0.0, 0, 1], (3, 1)), tan=np.tile([1.0, 0, 0, 1], (3, 1)),
         uv=np.zeros((3, 2)), parts=[np.array([[0, 1, 2]])]))
+    valve_mesh = art.mesh("flamethrower_valve", model.join([valve]))
 
     shown = []
     for renderer in bundle.of("MeshRenderer"):
@@ -322,6 +323,7 @@ def build_wand(game, folder, meshes, output):
 
     # Pose of the tank's bone while it lies next to the wand.
     bone = model.TANK_AXES @ ITEM_TURN.T
+    valves = {}
     weapons = [p for p, n in transforms.items() if n == "weapon"]
     assert len(weapons) == 2, "expected the full and the simple prefab"
     for i, weapon in enumerate(weapons):
@@ -332,6 +334,12 @@ def build_wand(game, folder, meshes, output):
         bundle.child(f"hose{i}", "hose_end", weapon, point,
                      quaternion(np.column_stack([side, np.cross(along, side), along])))
         copy_grip(bundle, grip, i, bundle.child(f"grip{i}", "front_grip", weapon, (0, 0, 0), (0, 0, 0, 1))[1])
+        go, _ = bundle.child(f"valve{i}", "valve", weapon, model.VALVE, (0, 0, 0, 1))
+        look = bundle.read(shown[0])
+        part = bundle.attach(go, bundle, shown[0], f"valve{i}:renderer", dict(look, m_Materials=[materials[list(meshes).index("metal")]]))
+        filter_id = bundle.component(bundle.read(shown[0])["m_GameObject"]["m_PathID"], "MeshFilter")
+        bundle.attach(go, bundle, filter_id, f"valve{i}:filter", dict(bundle.read(filter_id), m_Mesh=ref(valve_mesh)))
+        valves[root_of(bundle, weapon)] = part
     for p, n in transforms.items():
         if n == "fireport":
             bundle.read(p)["m_LocalPosition"] = xyz(model.MUZZLE)
@@ -341,7 +349,8 @@ def build_wand(game, folder, meshes, output):
         first = tree["m_LODs"][0]
         own = [r for r in shown if any(e["renderer"]["m_PathID"] == r for lod in tree["m_LODs"] for e in lod["renderers"])]
         assert len(own) == 1
-        first.update(renderers=[{"renderer": ref(own[0])}], screenRelativeHeight=0.004)
+        valve = valves[root_of(bundle, bundle.component(tree["m_GameObject"]["m_PathID"], "Transform"))]
+        first.update(renderers=[{"renderer": ref(own[0])}, {"renderer": ref(valve)}], screenRelativeHeight=0.004)
         tree.update(m_LODs=[first], m_Size=1.0)
 
     for p in bundle.of("MonoBehaviour"):
@@ -356,6 +365,12 @@ def build_wand(game, folder, meshes, output):
     root["m_Name"] = "flamethrower_wand_container"
     bundle.finish(WAND_KEY, [("assets/content/weapons/m32a1", "assets/content/weapons/flamethrower"),
                              ("weapon_milkor_m32a1_msgl_40x46", "flamethrower_wand")], art.added, output)
+
+
+def root_of(bundle, transform):
+    while father := bundle.read(transform)["m_Father"]["m_PathID"]:
+        transform = father
+    return transform
 
 
 def copy_grip(bundle, grip, index, mount):
@@ -454,7 +469,7 @@ def main():
     game, project = sys.argv[1:3]
     source = os.path.join(project, "assets", "model")
     meshes, folder = model.load(os.path.join(source, "Flamethrower M2.fbx")), os.path.join(source, "textures")
-    build_wand(game, folder, meshes["wand"], os.path.join(project, "bundles", *WAND_KEY.split("/")))
+    build_wand(game, folder, meshes["wand"], meshes["valve"]["metal"], os.path.join(project, "bundles", *WAND_KEY.split("/")))
     build_tank(game, folder, meshes["tank"], meshes["hose"]["hose"], os.path.join(project, "bundles", *TANK_KEY.split("/")))
     os.makedirs(os.path.join(project, "Server"), exist_ok=True)
     write_manifest(game, os.path.join(project, "Server", "bundles.json"))

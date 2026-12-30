@@ -11,7 +11,7 @@ A backpack flamethrower for SPT 5.0. Works with Fika.
 
 ## Using it
 
-It goes in a primary weapon slot. While you wear it your backpack is hidden, but still usable.
+It goes in a primary weapon slot. While you wear it your backpack is hidden, but still usable. The first time you draw it in a raid, you open the release valve at the hose before you can fire.
 
 | Action | How |
 | --- | --- |

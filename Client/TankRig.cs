@@ -138,7 +138,7 @@ namespace Flamethrower.Client
             foreach (IntPtr player in Gone)
             {
                 Held.Remove(player, out HeldFlamethrower held);
-                held.Tank?.Release();
+                held.Release();
             }
 
             Gone.Clear();
@@ -150,7 +150,7 @@ namespace Flamethrower.Client
             IntPtr pointer = hands != null ? hands.Pointer : IntPtr.Zero;
             if (!Held.TryGetValue(player.Pointer, out HeldFlamethrower held) || held.Hands != pointer)
             {
-                held?.Tank?.Release();
+                held?.Release();
                 Item item = hands != null && hands.As<Player.FirearmController>() is { } firearm ? firearm.Item : null;
                 Held[player.Pointer] = held = new HeldFlamethrower
                 {
@@ -173,6 +173,7 @@ namespace Flamethrower.Client
             Transform weapon = hands.ControllerGameObject.transform;
             held.Wand = weapon.FindDeep("weapon");
             held.Tank = WornTank.Create(weapon, player.PlayerBody, false);
+            held.Valve ??= ReleaseValve.Create(held.Item, held.Wand, held.Since);
         }
     }
 
@@ -195,6 +196,7 @@ namespace Flamethrower.Client
         public Item Item;
         public Transform Wand;
         public WornTank Tank;
+        public ReleaseValve Valve;
         public IntPtr Hands;
         public float Since;
         public float NextTry;
@@ -206,9 +208,17 @@ namespace Flamethrower.Client
         /// <summary>The model is there, with tanks on it.</summary>
         public bool IsReady => Wand != null && Tank is { IsValid: true };
 
+        public bool IsValveOpen => Valve is null or { IsOpen: true };
+
         public Vector3 Muzzle => Wand.TransformPoint(Nozzle);
 
         public Vector3 Direction => -Wand.up;
+
+        public void Release()
+        {
+            Tank?.Release();
+            Valve?.Release();
+        }
 
         /// <summary>The arms are posed after this, and follow the wand.</summary>
         public void Hold(Transform root, bool isFirstPerson)
@@ -217,6 +227,11 @@ namespace Flamethrower.Client
             if (root.localPosition == _posed)
             {
                 return;
+            }
+
+            if (Wand != null)
+            {
+                Valve?.Pose(root, Wand, isFirstPerson, Player.HandsController is { Destroyed: true });
             }
 
             if (!isFirstPerson)
@@ -297,6 +312,8 @@ namespace Flamethrower.Client
 
         /// <summary>Of whoever holds the wand, when seen from outside.</summary>
         public HandPoser RearHand;
+
+        public Transform Model => _tank;
 
         private WornTank(Transform slot, Transform tank, Transform wandEnd, PlayerBody body, Transform spine, bool isHidden)
         {
@@ -485,6 +502,7 @@ namespace Flamethrower.Client
         private const int Sides = 9;
         private const float Length = 1.35f;
         private const float Radius = 0.015f;
+        private const float FittedRadius = 0.0125f;
         private const float TextureLength = 0.4f;
         private const float MaxDistance = 40f;
 
@@ -671,7 +689,8 @@ namespace Flamethrower.Client
             _points[0] = from;
             _points[1] = from + _start.forward * segment;
             _points[Nodes - 1] = to;
-            _points[Nodes - 2] = to + _end.forward * segment;
+            // Your own view squashes the wand, and the fitting's direction with it.
+            _points[Nodes - 2] = to + _end.parent.TransformVector(_end.localRotation * Vector3.forward).normalized * segment;
         }
 
         private void Pull(int a, int b, float distance, float strength)
@@ -730,8 +749,7 @@ namespace Flamethrower.Client
             {
                 float along = i * (Nodes - 1f) / (Rings - 1f);
                 int node = Mathf.Min((int)along, Nodes - 2);
-                _centers[i] = Geometry.CatmullRom(_points[Mathf.Max(node - 1, 0)], _points[node], _points[node + 1],
-                    _points[Mathf.Min(node + 2, Nodes - 1)], along - node) - origin;
+                _centers[i] = GetPoint(node, along - node) - origin;
             }
 
             Vector3 side = _start.up;
@@ -744,12 +762,13 @@ namespace Flamethrower.Client
                 Vector3 up = Vector3.Cross(forward, side);
                 var tangent = new Vector4(forward.x, forward.y, forward.z, -1f);
                 bounds.Encapsulate(_centers[i]);
+                float radius = i < Rings - 2 ? Radius : FittedRadius;
                 for (int j = 0; j <= Sides; j++)
                 {
                     float angle = j * Mathf.PI * 2f / Sides;
                     Vector3 normal = side * Mathf.Cos(angle) + up * Mathf.Sin(angle);
                     int vertex = i * (Sides + 1) + j;
-                    _vertices[vertex] = _centers[i] + normal * Radius;
+                    _vertices[vertex] = _centers[i] + normal * radius;
                     _normals[vertex] = normal;
                     _tangents[vertex] = tangent;
                 }
@@ -761,6 +780,20 @@ namespace Flamethrower.Client
             _mesh.normals = _normals;
             _mesh.tangents = _tangents;
             _mesh.bounds = bounds;
+        }
+
+        // Straight inside the fittings at both ends, and curved in between.
+        private Vector3 GetPoint(int node, float share)
+        {
+            Vector3 from = _points[node], to = _points[node + 1];
+            if (node == 0 || node == Nodes - 2)
+            {
+                return Vector3.Lerp(from, to, share);
+            }
+
+            Vector3 before = node == 1 ? to - (from - _points[0]) * 2f : _points[node - 1];
+            Vector3 after = node == Nodes - 3 ? from + (_points[Nodes - 1] - to) * 2f : _points[node + 2];
+            return Geometry.CatmullRom(before, from, to, after, share);
         }
 
         private Mesh CreateMesh()

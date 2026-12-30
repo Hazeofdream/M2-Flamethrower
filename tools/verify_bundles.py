@@ -54,7 +54,7 @@ def check(path, wanted, visible):
 
 folder = os.path.join(sys.argv[1], "bundles")
 check(os.path.join(folder, *WAND_KEY.split("/")),
-      {"flamethrower_wand_container": 1, "mod_tank": 2, "hose_end": 2, "front_grip": 2, "Base HumanLPalm 1": 2, "fireport": 2},
-      {"flamethrower_wand"})
+      {"flamethrower_wand_container": 1, "mod_tank": 2, "hose_end": 2, "valve": 2, "front_grip": 2, "Base HumanLPalm 1": 2, "fireport": 2},
+      {"flamethrower_wand", "flamethrower_valve"})
 check(os.path.join(folder, *TANK_KEY.split("/")), {"flamethrower_tank": 1, "hose": 1, "hose_start": 1},
       {"flamethrower_tank", "flamethrower_tank_far", "flamethrower_tank_shadow", "flamethrower_hose"})

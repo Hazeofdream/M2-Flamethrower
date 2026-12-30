@@ -13,7 +13,7 @@ using UnityEngine;
 
 namespace Flamethrower.Client
 {
-    [BepInPlugin("com.hazeofdream.m2flamethrower", "M2 Flamethrower", "1.0.0")]
+    [BepInPlugin("com.hazeofdream.m2flamethrower", "M2 Flamethrower", "1.0.1")]
     [BepInDependency(FikaHeadless, BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BasePlugin
     {
@@ -41,7 +41,7 @@ namespace Flamethrower.Client
             IsHeadless = IL2CPPChainloader.Instance.Plugins.ContainsKey(FikaHeadless);
 
             Volume = Config.Bind("Sound", "Volume", 0.8f,
-                new ConfigDescription("Volume of the flames.", new AcceptableValueRange<float>(0f, 1f)));
+                new ConfigDescription("Volume of the flamethrower.", new AcceptableValueRange<float>(0f, 1f)));
             HudScale = Config.Bind("HUD", "Size", 1f,
                 new ConfigDescription("Size of the fuel and heat display.", new AcceptableValueRange<float>(0.5f, 2f)));
             HudOffset = Config.Bind("HUD", "Position", new Vector2(48f, 150f),
@@ -136,6 +136,7 @@ namespace Flamethrower.Client
                 Run(FlameStream.Clear);
                 Run(Burning.Clear);
                 Run(Rupture.Clear);
+                Run(ReleaseValve.Clear);
                 Run(Operator.Reset);
             }
 

@@ -11,11 +11,14 @@ import av
 import numpy as np
 from PIL import Image
 
-SOUNDS = {"flame_front": False, "wpn_flmthwr_mn_flame": True, "flame_rear": False, "wpn_flmthwr_st_flame": True}
+# Whether it loops, and how loud its peak is. The parts of refuelling have to match each other.
+SOUNDS = {"flame_front": (False, 0.89), "wpn_flmthwr_mn_flame": (True, 0.89), "flame_rear": (False, 0.89),
+          "wpn_flmthwr_st_flame": (True, 0.89), "valve_open": (False, 0.89),
+          "refuel_start": (False, 0.85), "refuel_loop": (True, 0.6), "refuel_end": (False, 0.85)}
 FRAMES, FRAME = 64, 128  # the sheet is 8 x 8 frames
 
 
-def sound(source, target, loop):
+def sound(source, target, loop, peak):
     """Mono 16 bit, as the client places it in the world. Loops are cross-faded into their own start."""
     with av.open(source) as f:
         rate = f.streams.audio[0].rate
@@ -27,7 +30,7 @@ def sound(source, target, loop):
         n = int(rate * 0.08)
         fade = np.sqrt(np.linspace(0, 1, n))
         x = np.concatenate([x[-n:] * fade[::-1] + x[:n] * fade, x[n:-n]])
-    x *= 0.89 / np.abs(x).max()
+    x *= peak / np.abs(x).max()
     with wave.open(target, "wb") as f:
         f.setparams((1, 2, rate, 0, "NONE", ""))
         f.writeframes((x * 32767).astype("<i2").tobytes())
@@ -115,8 +118,8 @@ def main():
     project, picture = sys.argv[1:3]
     out = os.path.join(project, "Client", "Resources")
     os.makedirs(out, exist_ok=True)
-    for name, loop in SOUNDS.items():
-        sound(os.path.join(project, "assets", "sounds", name + ".wav"), os.path.join(out, name + ".wav"), loop)
+    for name, (loop, peak) in SOUNDS.items():
+        sound(os.path.join(project, "assets", "sounds", name + ".wav"), os.path.join(out, name + ".wav"), loop, peak)
     icon(picture, os.path.join(out, "overheat.png"))
     flames(os.path.join(out, "flames.png"))
 

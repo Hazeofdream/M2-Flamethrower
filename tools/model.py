@@ -18,8 +18,10 @@ WAND_OFFSET = np.array([-0.144, -0.361, -0.17])
 BACK = np.array([13.05, 35.0, -19.9])
 MUZZLE = (0.0045, -0.911, 0.007)
 
-# Where the hose joins each half: position and the direction it leaves in.
-HOSE_WAND_MODEL = (np.array([37.7, 18.7, 12.8]), np.array([0.94, 0.03, -0.17]))
+# Where the hose joins each half: position and the direction it leaves in. On the wand, in weapon space,
+# that is the back of the coupler's sleeve, which it has to leave straight.
+HOSE_WAND = np.array([0.1172, -0.0982, 0.0156]), np.array([0.4025, 0.9138, 0.0536])
+HOSE_WAND_EXIT = 0.064
 HOSE_TANK_MODEL = (np.array([-14.8, 18.6, -5.9]), np.array([-0.57, 0.0, -0.82]))
 
 # Upright while nobody carries it, with the wand in front of its backboard: tank axes in weapon space, by column.
@@ -30,6 +32,14 @@ TANK_ORIGIN = np.array([0.13, -0.42, 0.05])
 RESTING_HOSE = np.array([[0.06, -0.76, -0.27], [0.05, -0.42, -0.35], [0.09, -0.02, -0.25]])
 
 HOSE_RADIUS = 0.015
+
+# The parts of the coupler are apart in the model. This tube runs through all of them.
+CORE = np.array([[0.0675, -0.1785, 0.0100], [0.0928, -0.1365, 0.0126], [0.1107, -0.1070, 0.0145], [0.1250, -0.0805, 0.0166]])
+CORE_RADIUS = 0.0142
+
+# The release knob: where it sits on the coupler in weapon space, upright, and a plain spot of the metal texture.
+VALVE = np.array([0.1018, -0.1217, 0.0136])
+VALVE_UV = np.array([0.70, 0.03]), np.array([0.27, 0.20])
 
 
 def to_wand(p):
@@ -44,7 +54,6 @@ def _unit(v):
     return v / np.linalg.norm(v)
 
 
-HOSE_WAND = to_wand(HOSE_WAND_MODEL[0]), _unit(HOSE_WAND_MODEL[1] @ WAND_AXES.T)
 HOSE_TANK = to_tank(HOSE_TANK_MODEL[0]), _unit(HOSE_TANK_MODEL[1] * [-1, 1, -1])
 
 
@@ -109,7 +118,7 @@ def join(meshes):
     return out
 
 
-def tube(points, sides=12, tile=0.4):
+def tube(points, sides=12, tile=0.4, radius=HOSE_RADIUS):
     """A hose along the points, one texture repeat every `tile` metres."""
     points = np.asarray(points)
     along = np.gradient(points, axis=0)
@@ -123,7 +132,7 @@ def tube(points, sides=12, tile=0.4):
         for i in range(sides + 1):
             t = 2 * np.pi * i / sides
             n = side * np.cos(t) + up * np.sin(t)
-            pos.append(p + n * HOSE_RADIUS)
+            pos.append(p + n * radius)
             nrm.append(n)
             uv.append((d / tile, i / sides))
     tris = []
@@ -135,19 +144,45 @@ def tube(points, sides=12, tile=0.4):
     return dict(pos=pos, nrm=nrm, uv=uv, tan=_tangents(pos, nrm, uv, tris), tris=tris)
 
 
+def _valve():
+    """A stem with a lobed knob on top, around the z axis."""
+    sides = 60
+    turn = np.linspace(0, 2 * np.pi, sides + 1)
+    lobes = 0.0135 + 0.0022 * np.cos(5 * turn)
+    # Outline from the bottom up: radius, height, and how much of the lobes it has.
+    outline = [(0.0105, 0.012, 0), (0.0105, 0.021, 0), (0.0055, 0.021, 0), (0.0055, 0.029, 0), (0.75, 0.029, 1),
+               (1.0, 0.031, 1), (1.0, 0.041, 1), (0.86, 0.0435, 1), (0.0045, 0.0435, 0), (0.0045, 0.0455, 0), (0.0, 0.0455, 0)]
+    rings = [np.column_stack([np.cos(turn) * r, np.sin(turn) * r, np.full(sides + 1, z)])
+             for r, z in ((size * lobes if lobed else np.full(sides + 1, size), z) for size, z, lobed in outline)]
+    corner, uv = [], []
+    for i, (low, high) in enumerate(zip(rings, rings[1:])):
+        for j in range(sides):
+            quad = [(low, i, j), (low, i, j + 1), (high, i + 1, j), (high, i + 1, j), (low, i, j + 1), (high, i + 1, j + 1)]
+            corner += [ring[k] for ring, _, k in quad]
+            uv += [VALVE_UV[0] + VALVE_UV[1] * (k / sides, row / len(rings)) for _, row, k in quad]
+    pos, uv = np.array(corner), np.array(uv)
+    faces = pos.reshape(-1, 3, 3)
+    normal = np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0])
+    whole = np.linalg.norm(normal, axis=1) > 1e-12
+    normal = normal[whole] / np.linalg.norm(normal[whole], axis=1, keepdims=True)
+    corners = np.repeat(whole, 3)
+    return _mesh(pos[corners], np.repeat(normal, 3, axis=0), uv[corners])
+
+
 def _resting_hose():
     """The hose while nobody carries the pack, in tank space."""
     def to_rest(p):
         return (np.asarray(p) - TANK_ORIGIN) @ TANK_AXES
 
     a, a_dir = HOSE_TANK
-    b, b_dir = to_rest(HOSE_WAND[0]), HOSE_WAND[1] @ TANK_AXES
+    end, b_dir = to_rest(HOSE_WAND[0]), HOSE_WAND[1] @ TANK_AXES
+    b = end + b_dir * HOSE_WAND_EXIT
     points = np.vstack([a, to_rest(RESTING_HOSE), b])
     speed = np.vstack([a_dir * 0.4, (points[2:] - points[:-2]) / 2, -b_dir * 0.55])
     t = np.linspace(0, 1, 14, endpoint=False)[:, None]
     curve = [(2 * t**3 - 3 * t**2 + 1) * p + (t**3 - 2 * t**2 + t) * u + (3 * t**2 - 2 * t**3) * q + (t**3 - t**2) * v
              for p, q, u, v in zip(points, points[1:], speed, speed[1:])]
-    return np.vstack([*curve, b])
+    return np.vstack([*curve, b, end])
 
 
 def load(path):
@@ -163,7 +198,9 @@ def load(path):
         return _mesh(to_tank(part[0]), part[1] * [-1, 1, -1], part[2])
 
     return {
-        "wand": {"gun": wand(parts[GUN]), "metal": wand(_pick(parts[METAL], is_coupler))},
+        "wand": {"gun": wand(parts[GUN]), "metal": wand(_pick(parts[METAL], is_coupler)),
+                 "hose": tube(CORE, radius=CORE_RADIUS)},
+        "valve": {"metal": _valve()},
         "tank": {"paint": tank(parts[PAINT]), "fabric": tank(parts[FABRIC]), "straps": tank(parts[STRAPS]),
                  "metal": tank(_pick(parts[METAL], lambda c: not is_coupler(c)))},
         "hose": {"hose": tube(_resting_hose())},

@@ -11,7 +11,8 @@ namespace Flamethrower.Client
     {
         private static readonly Dictionary<string, AudioClip> Clips = new();
 
-        public static BetterSource Play(string name, Transform at, int range, bool isLooped = false)
+        public static BetterSource Play(string name, Transform at, int range, bool isLooped = false,
+            BetterAudio.AudioSourceGroupType group = BetterAudio.AudioSourceGroupType.Gunshots)
         {
             try
             {
@@ -24,7 +25,7 @@ namespace Flamethrower.Client
                 options.volume = Plugin.Volume.Value;
                 options.isLooped = isLooped;
                 BetterSource source = Singleton<BetterAudio>.Instance.PlayAtPoint(at.position, GetClip(name),
-                    BetterAudio.AudioSourceGroupType.Gunshots, range, ref options);
+                    group, range, ref options);
                 if (source != null)
                 {
                     source.SetBaseVolume(options.volume);
@@ -76,26 +77,85 @@ namespace Flamethrower.Client
             }
         }
 
+        /// <summary>Gas rushing into the tanks, rising in pitch as they fill up.</summary>
+        internal sealed class Filling
+        {
+            private const int Range = 15;
+            private const float LoopStart = 0.55f;
+            private const float StartLength = 0.7f;
+
+            private readonly Loop _loop = new("refuel_loop", Range, BetterAudio.AudioSourceGroupType.Weaponry);
+            private BetterSource _start;
+            private Transform _at;
+            private float _since;
+            private bool _isLooping;
+
+            public void Begin(Transform at)
+            {
+                _at = at;
+                _since = Time.time;
+                _isLooping = false;
+                _start = Play("refuel_start", at, Range, group: BetterAudio.AudioSourceGroupType.Weaponry);
+            }
+
+            public void Update(float progress)
+            {
+                if (!_isLooping && Time.time > _since + LoopStart)
+                {
+                    _isLooping = true;
+                    _loop.Start(_at, 0.2f);
+                }
+
+                _loop.SetPitch(Mathf.Lerp(0.92f, 1.18f, progress));
+            }
+
+            public void End(bool isHeard = true)
+            {
+                _loop.Stop();
+                // Later on the game may already use the source for something else.
+                if (_start != null && Time.time < _since + StartLength)
+                {
+                    _start.VolumeFadeOut(0.08f);
+                }
+
+                _start = null;
+                if (isHeard)
+                {
+                    Play("refuel_end", _at, Range, group: BetterAudio.AudioSourceGroupType.Weaponry);
+                }
+            }
+        }
+
         /// <summary>A sound that goes on until it is stopped.</summary>
         internal sealed class Loop
         {
             private readonly string _name;
             private readonly int _range;
+            private readonly BetterAudio.AudioSourceGroupType _group;
             private BetterSource _source;
 
-            public Loop(string name, int range)
+            public Loop(string name, int range, BetterAudio.AudioSourceGroupType group = BetterAudio.AudioSourceGroupType.Gunshots)
             {
                 _name = name;
                 _range = range;
+                _group = group;
             }
 
             public void Start(Transform at, float fade)
             {
                 Stop();
-                _source = Play(_name, at, _range, true);
+                _source = Play(_name, at, _range, true, _group);
                 if (_source != null)
                 {
                     _source.VolumeFadeIn(fade);
+                }
+            }
+
+            public void SetPitch(float pitch)
+            {
+                if (_source != null)
+                {
+                    _source.SetPitch(pitch);
                 }
             }
 

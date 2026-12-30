@@ -13,7 +13,7 @@ using UnityEngine;
 
 namespace Flamethrower.Fika
 {
-    [BepInPlugin("com.hazeofdream.flamethrower.fika", "M2 Flamethrower Fika", "1.0.0")]
+    [BepInPlugin("com.hazeofdream.flamethrower.fika", "M2 Flamethrower Fika", "1.0.1")]
     [BepInDependency("com.hazeofdream.m2flamethrower", BepInDependency.DependencyFlags.HardDependency)]
     [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.HardDependency)]
     [BepInDependency(Plugin.FikaHeadless, BepInDependency.DependencyFlags.SoftDependency)]

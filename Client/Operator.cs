@@ -1,5 +1,3 @@
-using System.Linq;
-using Comfort.Common;
 using EFT;
 using EFT.Communications;
 using EFT.InputSystem;
@@ -14,6 +12,8 @@ namespace Flamethrower.Client
     {
         private const float DrawSeconds = 1f;
         private const float SyncInterval = 1f;
+
+        private static readonly FlameSounds.Filling Filling = new();
 
         private static bool _isPressed;
         private static bool _isFiring;
@@ -71,7 +71,7 @@ namespace Flamethrower.Client
         {
             _isPressed = false;
             _isFiring = false;
-            _refuelUntil = 0f;
+            StopRefuel(false);
             Heat = 0f;
             IsOverheated = false;
             FlameHud.Hide();
@@ -110,7 +110,7 @@ namespace Flamethrower.Client
 
         private static void OnPressed(Player player)
         {
-            _refuelUntil = 0f;
+            StopRefuel();
             player.EnableSprint(false);
             Item tank = TankRig.GetHeld(player) is { } held ? FuelTank.Find(held.Item) : null;
             if (tank == null)
@@ -125,7 +125,7 @@ namespace Flamethrower.Client
 
         private static bool CanFire(Player player, HeldFlamethrower held)
         {
-            return !IsOverheated && held.IsReady && Time.time > held.Since + DrawSeconds && player.HealthController.IsAlive &&
+            return !IsOverheated && held.IsReady && held.IsValveOpen && Time.time > held.Since + DrawSeconds && player.HealthController.IsAlive &&
                    !player.IsInventoryOpened && !player.IsSprintEnabled &&
                    player.HandsController.As<Player.FirearmController>() is { IsOverlap: false };
         }
@@ -180,7 +180,8 @@ namespace Flamethrower.Client
 
         private static void BeginRefuel(Player player)
         {
-            Item tank = TankRig.GetHeld(player) is { } held ? FuelTank.Find(held.Item) : null;
+            HeldFlamethrower held = TankRig.GetHeld(player);
+            Item tank = held != null ? FuelTank.Find(held.Item) : null;
             if (tank == null || IsRefueling || _isFiring)
             {
                 return;
@@ -192,14 +193,13 @@ namespace Flamethrower.Client
                 return;
             }
 
-            Item can = FuelTank.FindCans(player).FirstOrDefault();
-            if (can == null)
+            if (FuelTank.FindCans(player).Count == 0)
             {
                 NotificationManager.DisplayWarningNotification("You have no fuel can with fuel in it");
                 return;
             }
 
-            Singleton<GUISounds>.Instance.PlayItemSound(can.ItemSound, EInventorySoundType.use);
+            Filling.Begin(held.Tank?.Model);
             _refuelUntil = Time.time + FlameSettings.Current.Fuel.RefuelSeconds;
         }
 
@@ -207,13 +207,26 @@ namespace Flamethrower.Client
         {
             if (tank == null || !player.HealthController.IsAlive || player.IsSprintEnabled)
             {
-                _refuelUntil = 0f;
+                StopRefuel();
             }
             else if (Time.time >= _refuelUntil)
             {
-                _refuelUntil = 0f;
+                StopRefuel();
                 FuelTank.Fill(tank, player);
                 Sync(tank);
+            }
+            else
+            {
+                Filling.Update(RefuelProgress);
+            }
+        }
+
+        private static void StopRefuel(bool isHeard = true)
+        {
+            if (IsRefueling)
+            {
+                _refuelUntil = 0f;
+                Filling.End(isHeard);
             }
         }
 
