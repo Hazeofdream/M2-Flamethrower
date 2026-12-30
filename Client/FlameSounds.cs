@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Comfort.Common;
+using EFT;
 using UnityEngine;
 
 namespace Flamethrower.Client
@@ -77,55 +78,6 @@ namespace Flamethrower.Client
             }
         }
 
-        /// <summary>Gas rushing into the tanks, rising in pitch as they fill up.</summary>
-        internal sealed class Filling
-        {
-            private const int Range = 15;
-            private const float LoopStart = 0.55f;
-            private const float StartLength = 0.7f;
-
-            private readonly Loop _loop = new("refuel_loop", Range, BetterAudio.AudioSourceGroupType.Weaponry);
-            private BetterSource _start;
-            private Transform _at;
-            private float _since;
-            private bool _isLooping;
-
-            public void Begin(Transform at)
-            {
-                _at = at;
-                _since = Time.time;
-                _isLooping = false;
-                _start = Play("refuel_start", at, Range, group: BetterAudio.AudioSourceGroupType.Weaponry);
-            }
-
-            public void Update(float progress)
-            {
-                if (!_isLooping && Time.time > _since + LoopStart)
-                {
-                    _isLooping = true;
-                    _loop.Start(_at, 0.2f);
-                }
-
-                _loop.SetPitch(Mathf.Lerp(0.92f, 1.18f, progress));
-            }
-
-            public void End(bool isHeard = true)
-            {
-                _loop.Stop();
-                // Later on the game may already use the source for something else.
-                if (_start != null && Time.time < _since + StartLength)
-                {
-                    _start.VolumeFadeOut(0.08f);
-                }
-
-                _start = null;
-                if (isHeard)
-                {
-                    Play("refuel_end", _at, Range, group: BetterAudio.AudioSourceGroupType.Weaponry);
-                }
-            }
-        }
-
         /// <summary>A sound that goes on until it is stopped.</summary>
         internal sealed class Loop
         {
@@ -170,5 +122,104 @@ namespace Flamethrower.Client
                 _source = null;
             }
         }
+    }
+
+    /// <summary>Gas rushing into the tanks of whoever is refuelling, rising in pitch as they fill up.</summary>
+    public sealed class RefuelSound
+    {
+        private const int Range = 15;
+        private const float LoopStart = 0.55f;
+        private const float StartLength = 0.7f;
+        private const float Patience = 2f;
+
+        private static readonly Dictionary<IntPtr, RefuelSound> Playing = new();
+        private static readonly List<IntPtr> Finished = new();
+
+        private readonly FlameSounds.Loop _loop = new("refuel_loop", Range, BetterAudio.AudioSourceGroupType.Weaponry);
+        private readonly Player _player;
+        private readonly Transform _tank;
+        private readonly BetterSource _start;
+        private readonly float _since = Time.time;
+        private bool _isLooping;
+
+        private RefuelSound(Player player, Transform tank)
+        {
+            _player = player;
+            _tank = tank;
+            _start = Play("refuel_start");
+        }
+
+        /// <summary>You or someone else started, finished or gave up.</summary>
+        public static void Set(Player player, bool isRefueling)
+        {
+            if (player == null || Plugin.IsHeadless)
+            {
+                return;
+            }
+
+            if (Playing.Remove(player.Pointer, out RefuelSound old))
+            {
+                old.Stop();
+                old.Play("refuel_end");
+            }
+
+            if (isRefueling && TankRig.GetHeld(player)?.Tank is { IsValid: true } tank)
+            {
+                Playing[player.Pointer] = new RefuelSound(player, tank.Model);
+            }
+        }
+
+        internal static void UpdateAll()
+        {
+            float seconds = FlameSettings.Current.Fuel.RefuelSeconds;
+            foreach ((IntPtr key, RefuelSound sound) in Playing)
+            {
+                float time = Time.time - sound._since;
+                // Someone who left the raid never says that they stopped.
+                if (sound._player == null || sound._tank == null || !sound._player.HealthController.IsAlive || time > seconds + Patience)
+                {
+                    sound.Stop();
+                    Finished.Add(key);
+                    continue;
+                }
+
+                if (!sound._isLooping && time > LoopStart)
+                {
+                    sound._isLooping = true;
+                    sound._loop.Start(sound._tank, 0.2f);
+                }
+
+                sound._loop.SetPitch(Mathf.Lerp(0.92f, 1.18f, time / Mathf.Max(seconds, 0.01f)));
+            }
+
+            foreach (IntPtr key in Finished)
+            {
+                Playing.Remove(key);
+            }
+
+            Finished.Clear();
+        }
+
+        internal static void Clear()
+        {
+            foreach (RefuelSound sound in Playing.Values)
+            {
+                sound.Stop();
+            }
+
+            Playing.Clear();
+        }
+
+        private void Stop()
+        {
+            _loop.Stop();
+            // Later on the game may already use the source for something else.
+            if (_start != null && Time.time < _since + StartLength)
+            {
+                _start.VolumeFadeOut(0.08f);
+            }
+        }
+
+        private BetterSource Play(string name) => FlameSounds.Play(name, _tank, Range, group: BetterAudio.AudioSourceGroupType.Weaponry);
     }
 }

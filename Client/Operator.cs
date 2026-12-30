@@ -13,8 +13,6 @@ namespace Flamethrower.Client
         private const float DrawSeconds = 1f;
         private const float SyncInterval = 1f;
 
-        private static readonly FlameSounds.Filling Filling = new();
-
         private static bool _isPressed;
         private static bool _isFiring;
         private static float _nextSync;
@@ -71,7 +69,7 @@ namespace Flamethrower.Client
         {
             _isPressed = false;
             _isFiring = false;
-            StopRefuel(false);
+            _refuelUntil = 0f;
             Heat = 0f;
             IsOverheated = false;
             FlameHud.Hide();
@@ -110,7 +108,7 @@ namespace Flamethrower.Client
 
         private static void OnPressed(Player player)
         {
-            StopRefuel();
+            StopRefuel(player);
             player.EnableSprint(false);
             Item tank = TankRig.GetHeld(player) is { } held ? FuelTank.Find(held.Item) : null;
             if (tank == null)
@@ -199,7 +197,7 @@ namespace Flamethrower.Client
                 return;
             }
 
-            Filling.Begin(held.Tank?.Model);
+            ShowRefuel(player, true);
             _refuelUntil = Time.time + FlameSettings.Current.Fuel.RefuelSeconds;
         }
 
@@ -207,27 +205,29 @@ namespace Flamethrower.Client
         {
             if (tank == null || !player.HealthController.IsAlive || player.IsSprintEnabled)
             {
-                StopRefuel();
+                StopRefuel(player);
             }
             else if (Time.time >= _refuelUntil)
             {
-                StopRefuel();
+                StopRefuel(player);
                 FuelTank.Fill(tank, player);
                 Sync(tank);
             }
-            else
-            {
-                Filling.Update(RefuelProgress);
-            }
         }
 
-        private static void StopRefuel(bool isHeard = true)
+        private static void StopRefuel(Player player)
         {
             if (IsRefueling)
             {
                 _refuelUntil = 0f;
-                Filling.End(isHeard);
+                ShowRefuel(player, false);
             }
+        }
+
+        private static void ShowRefuel(Player player, bool isRefueling)
+        {
+            RefuelSound.Set(player, isRefueling);
+            Plugin.Network?.SendRefuel(isRefueling);
         }
 
         /// <summary>From the menu of the item. In a raid you have to hold it, as with the key.</summary>

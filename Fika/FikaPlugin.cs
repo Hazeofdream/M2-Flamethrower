@@ -30,6 +30,7 @@ namespace Flamethrower.Fika
             {
                 e.Manager.RegisterPacket<StreamPacket>(OnStream);
                 e.Manager.RegisterPacket<BurnPacket>(OnBurn);
+                e.Manager.RegisterPacket<RefuelPacket>(OnRefuel);
                 e.Manager.RegisterPacket<TankHitPacket>(OnTankHit);
                 e.Manager.RegisterPacket<RupturePacket>(OnRupture);
             });
@@ -41,6 +42,15 @@ namespace Flamethrower.Fika
             if (FikaGlobals.NetworkManager is { } manager)
             {
                 var packet = new StreamPacket { NetId = manager.NetId, IsFiring = isFiring, Fuel = fuel };
+                manager.SendData(ref packet, DeliveryMethod.ReliableOrdered, true);
+            }
+        }
+
+        public void SendRefuel(bool isRefueling)
+        {
+            if (FikaGlobals.NetworkManager is { } manager)
+            {
+                var packet = new RefuelPacket { NetId = manager.NetId, IsRefueling = isRefueling };
                 manager.SendData(ref packet, DeliveryMethod.ReliableOrdered, true);
             }
         }
@@ -91,6 +101,8 @@ namespace Flamethrower.Fika
             }
         }
 
+        private static void OnRefuel(RefuelPacket packet) => RefuelSound.Set(Find(packet.NetId), packet.IsRefueling);
+
         private static void OnBurn(BurnPacket packet)
         {
             if (Find(packet.VictimId) is { } victim)
@@ -121,6 +133,24 @@ namespace Flamethrower.Fika
             NetId = reader.GetInt();
             IsFiring = reader.GetBool();
             Fuel = reader.GetFloat();
+        }
+    }
+
+    public struct RefuelPacket : INetSerializable
+    {
+        public int NetId;
+        public bool IsRefueling;
+
+        public readonly void Serialize(NetDataWriter writer)
+        {
+            writer.Put(NetId);
+            writer.Put(IsRefueling);
+        }
+
+        public void Deserialize(NetDataReader reader)
+        {
+            NetId = reader.GetInt();
+            IsRefueling = reader.GetBool();
         }
     }
 

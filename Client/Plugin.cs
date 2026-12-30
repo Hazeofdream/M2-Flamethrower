@@ -128,6 +128,7 @@ namespace Flamethrower.Client
                 else
                 {
                     Run(Operator.Update);
+                    Run(RefuelSound.UpdateAll);
                 }
             }
             else if (_isInRaid)
@@ -137,6 +138,7 @@ namespace Flamethrower.Client
                 Run(Burning.Clear);
                 Run(Rupture.Clear);
                 Run(ReleaseValve.Clear);
+                Run(RefuelSound.Clear);
                 Run(Operator.Reset);
             }
 
@@ -199,6 +201,9 @@ namespace Flamethrower.Client
 
         /// <summary>Tells everyone whether you are firing, and how much fuel is left.</summary>
         void SendStream(bool isFiring, float fuel);
+
+        /// <summary>Tells everyone that you started refuelling, or stopped.</summary>
+        void SendRefuel(bool isRefueling);
 
         /// <summary>Tells everyone that your flames touched someone, and for how many seconds.</summary>
         void SendBurn(Player victim, float seconds);
