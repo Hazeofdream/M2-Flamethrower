@@ -1,7 +1,7 @@
 <!--
-  dotnet build Flamethrower.proj                    builds dist\ and Flamethrower.zip
-  dotnet build Flamethrower.proj -p:Deploy=true     also copies it into the SPT install
-  dotnet build Flamethrower.proj -p:SPTPath=D:\SPT  uses another install
+  dotnet build M2Flamethrower.proj                    builds dist\ and M2-Flamethrower.zip
+  dotnet build M2Flamethrower.proj -p:Deploy=true     also copies it into the SPT install
+  dotnet build M2Flamethrower.proj -p:SPTPath=D:\SPT  uses another install
   Bundles, sounds and textures are only rebuilt when their sources or scripts change
   (Python 3 with UnityPy, etcpak, numpy, Pillow and av).
 -->
@@ -17,7 +17,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ModProject Include="Server\Flamethrower.Server.csproj;Fika\Flamethrower.Fika.csproj" />
+    <ModProject Include="Server\M2Flamethrower.Server.csproj;Fika\Flamethrower.Fika.csproj" />
     <BundleInput Include="tools\fbx.py;tools\model.py;tools\build_bundles.py;assets\model\**\*" />
     <AssetInput Include="tools\make_assets.py;assets\overheat_icon.png;assets\sounds\*.wav" />
   </ItemGroup>
@@ -38,7 +38,7 @@
   <Target Name="Build" DependsOnTargets="BuildBundles;BuildAssets">
     <RemoveDir Directories="dist" />
     <MSBuild Projects="@(ModProject)" Targets="Build" Properties="$(ChildProperties)" />
-    <ZipDirectory SourceDirectory="dist" DestinationFile="Flamethrower.zip" Overwrite="true" />
+    <ZipDirectory SourceDirectory="dist" DestinationFile="M2-Flamethrower.zip" Overwrite="true" />
     <CallTarget Targets="DeployToGame" Condition="'$(Deploy)' == 'true'" />
   </Target>
 

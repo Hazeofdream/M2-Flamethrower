@@ -25,7 +25,7 @@ The icon in the bottom-right fills up as the flamethrower gets hot. After 8 seco
 
 ## Installing
 
-Extract `Flamethrower.zip` into your SPT folder. With Fika, everyone needs it, including the headless client.
+Extract `M2-Flamethrower.zip` into your SPT folder. With Fika, everyone needs it, including the headless client.
 Without Fika, delete `BepInEx/plugins/Flamethrower/Flamethrower.Fika.dll`, or ignore the message that it was not loaded.
 
 ## Settings
@@ -36,8 +36,8 @@ Without Fika, delete `BepInEx/plugins/Flamethrower/Flamethrower.Fika.dll`, or ig
 ## Building
 
 ```
-dotnet build Flamethrower.proj                  # dist and Flamethrower.zip
-dotnet build Flamethrower.proj -p:Deploy=true   # also copies it into the SPT install
+dotnet build M2Flamethrower.proj                  # dist and M2-Flamethrower.zip
+dotnet build M2Flamethrower.proj -p:Deploy=true   # also copies it into the SPT install
 ```
 
 The bundles are only rebuilt when the model or the scripts in `tools` change. That needs Python 3 with UnityPy, etcpak, numpy, Pillow and PyAV.

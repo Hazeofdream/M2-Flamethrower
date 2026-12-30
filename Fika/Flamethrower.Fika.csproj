@@ -8,7 +8,7 @@
   <Import Project="..\Client.props" />
 
   <ItemGroup>
-    <ProjectReference Include="..\Client\Flamethrower.Client.csproj" Private="false" />
+    <ProjectReference Include="..\Client\M2Flamethrower.Client.csproj" Private="false" />
     <Reference Include="$(FikaCore)" Private="false" />
   </ItemGroup>
 
