@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>Flamethrower.Client</AssemblyName>
+    <RootNamespace>Flamethrower.Client</RootNamespace>
+  </PropertyGroup>
+
+  <Import Project="..\Client.props" />
+
+  <ItemGroup Condition="Exists('$(Il2CppAnalyzers)')">
+    <Analyzer Include="$(Il2CppAnalyzers)\*.dll" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\*" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

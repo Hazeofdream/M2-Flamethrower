@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Version>1.0.0</Version>
+    <LangVersion>latest</LangVersion>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DebugType>embedded</DebugType>
+    <SPTPath Condition="'$(SPTPath)' == ''">$(MSBuildThisFileDirectory)..\..\SPT 5</SPTPath>
+    <RepoDir>$(MSBuildThisFileDirectory)</RepoDir>
+    <PluginDir>$(RepoDir)dist\BepInEx\plugins\M2-Flamethrower\</PluginDir>
+    <ModDir>$(RepoDir)dist\SPT_Runtime\user\mods\M2-Flamethrower\</ModDir>
+  </PropertyGroup>
+</Project>

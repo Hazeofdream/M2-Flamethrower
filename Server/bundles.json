@@ -1,0 +1,42 @@
+{
+    "manifest": [
+        {
+            "key": "flamethrower/flamethrower_wand_container.bundle",
+            "dependencyKeys": [
+                "assets/commonassets/physics/physicsmaterials.bundle",
+                "assets/content/audio/banks/glock17.bundle",
+                "assets/content/audio/blendoptions/assets.bundle",
+                "assets/content/audio/weapons/ak74.bundle",
+                "assets/content/audio/weapons/generic",
+                "assets/content/audio/weapons/glock17.bundle",
+                "assets/content/audio/weapons/grach.bundle",
+                "assets/content/audio/weapons/mr133.bundle",
+                "assets/content/audio/weapons/pm.bundle",
+                "assets/content/items/ammo/patrons/patron_12x70_textures.bundle",
+                "assets/content/weapons/animations/simple_animations.bundle",
+                "assets/content/weapons/animations/spirit_animations.bundle",
+                "assets/content/weapons/m32a1/client_assets.bundle",
+                "assets/content/weapons/m32a1/textures/client_assets.bundle",
+                "assets/content/weapons/m590/client_assets.bundle",
+                "assets/content/weapons/m590/textures/client_assets.bundle",
+                "assets/content/weapons/mc255/client_assets.bundle",
+                "assets/content/weapons/mc255/textures/client_assets.bundle",
+                "assets/content/weapons/weapon_root_anim_fix.bundle",
+                "assets/content/weapons/wip/kibas tuning prefabs/muzzlejets_templates/default_assets.bundle",
+                "assets/systems/effects/heathaze/defaultheathaze.bundle",
+                "assets/systems/effects/muzzleflash/muzzleflash.bundle",
+                "assets/systems/effects/smoke.bundle",
+                "cubemaps",
+                "shaders"
+            ]
+        },
+        {
+            "key": "flamethrower/flamethrower_tank.bundle",
+            "dependencyKeys": [
+                "assets/commonassets/physics/physicsmaterials.bundle",
+                "cubemaps",
+                "shaders"
+            ]
+        }
+    ]
+}

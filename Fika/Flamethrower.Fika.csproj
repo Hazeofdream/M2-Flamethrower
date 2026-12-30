@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>Flamethrower.Fika</AssemblyName>
+    <RootNamespace>Flamethrower.Fika</RootNamespace>
+  </PropertyGroup>
+
+  <Import Project="..\Client.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\Client\Flamethrower.Client.csproj" Private="false" />
+    <Reference Include="$(FikaCore)" Private="false" />
+  </ItemGroup>
+
+</Project>

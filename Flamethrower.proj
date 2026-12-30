@@ -1,0 +1,52 @@
+<!--
+  dotnet build Flamethrower.proj                    builds dist\ and Flamethrower.zip
+  dotnet build Flamethrower.proj -p:Deploy=true     also copies it into the SPT install
+  dotnet build Flamethrower.proj -p:SPTPath=D:\SPT  uses another install
+  Bundles, sounds and textures are only rebuilt when their sources or scripts change
+  (Python 3 with UnityPy, etcpak, numpy, Pillow and av).
+-->
+<Project DefaultTargets="Build">
+
+  <Import Project="Directory.Build.props" />
+
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <Bundle>bundles\flamethrower\flamethrower_tank.bundle</Bundle>
+    <Texture>Client\Resources\flames.png</Texture>
+    <ChildProperties>Configuration=$(Configuration);SPTPath=$(SPTPath)</ChildProperties>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ModProject Include="Server\Flamethrower.Server.csproj;Fika\Flamethrower.Fika.csproj" />
+    <BundleInput Include="tools\fbx.py;tools\model.py;tools\build_bundles.py;assets\model\**\*" />
+    <AssetInput Include="tools\make_assets.py;assets\overheat_icon.png;assets\sounds\*.wav" />
+  </ItemGroup>
+
+  <Target Name="Restore">
+    <MSBuild Projects="@(ModProject)" Targets="Restore" Properties="$(ChildProperties)" />
+  </Target>
+
+  <Target Name="BuildBundles" Inputs="@(BundleInput)" Outputs="$(Bundle)">
+    <Exec Command="python -P tools\build_bundles.py &quot;$(SPTPath)&quot; ." />
+    <Exec Command="python -P tools\verify_bundles.py ." />
+  </Target>
+
+  <Target Name="BuildAssets" Inputs="@(AssetInput)" Outputs="$(Texture)">
+    <Exec Command="python -P tools\make_assets.py . assets\overheat_icon.png" />
+  </Target>
+
+  <Target Name="Build" DependsOnTargets="BuildBundles;BuildAssets">
+    <RemoveDir Directories="dist" />
+    <MSBuild Projects="@(ModProject)" Targets="Build" Properties="$(ChildProperties)" />
+    <ZipDirectory SourceDirectory="dist" DestinationFile="Flamethrower.zip" Overwrite="true" />
+    <CallTarget Targets="DeployToGame" Condition="'$(Deploy)' == 'true'" />
+  </Target>
+
+  <Target Name="DeployToGame">
+    <ItemGroup>
+      <Staged Include="dist\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(Staged)" DestinationFiles="@(Staged->'$(SPTPath)\%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
+
+</Project>

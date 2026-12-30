@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>Flamethrower.Server</AssemblyName>
+    <RootNamespace>Flamethrower.Server</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SPTushonka.Common" Version="5.0.0" />
+    <PackageReference Include="SPTushonka.DI" Version="5.0.0" />
+    <PackageReference Include="SPTushonka.Server.Core" Version="5.0.0" />
+  </ItemGroup>
+
+  <Target Name="StageMod" AfterTargets="Build">
+    <ItemGroup>
+      <Bundle Include="$(RepoDir)bundles\flamethrower\*.bundle" />
+    </ItemGroup>
+    <Copy SourceFiles="$(TargetPath);bundles.json;loot.json" DestinationFolder="$(ModDir)" />
+    <Copy SourceFiles="@(Bundle)" DestinationFolder="$(ModDir)bundles\flamethrower" />
+  </Target>
+
+</Project>

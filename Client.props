@@ -1,0 +1,27 @@
+<Project>
+  <PropertyGroup>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Interop>$(SPTPath)\BepInEx\interop</Interop>
+    <BepInExCore>$(SPTPath)\BepInEx\core</BepInExCore>
+    <SptPlugins>$(SPTPath)\BepInEx\plugins\sptushonka</SptPlugins>
+    <FikaCore>$(SPTPath)\BepInEx\plugins\Fika\Fika.Core.dll</FikaCore>
+    <Il2CppAnalyzers>$(NuGetPackageRoot)sptushonka.analyzers.il2cpp\1.3.5.1-48982.8\analyzers\dotnet\cs</Il2CppAnalyzers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(Interop)\*.dll" Private="false" />
+    <Reference Include="$(BepInExCore)\BepInEx.Core.dll" Private="false" />
+    <Reference Include="$(BepInExCore)\BepInEx.Unity.Common.dll" Private="false" />
+    <Reference Include="$(BepInExCore)\BepInEx.Unity.IL2CPP.dll" Private="false" />
+    <Reference Include="$(BepInExCore)\0Harmony.dll" Private="false" />
+    <Reference Include="$(BepInExCore)\Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(BepInExCore)\Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(BepInExCore)\SemanticVersioning.dll" Private="false" />
+    <Reference Include="$(SptPlugins)\SPTushonka.Reflection.dll" Private="false" />
+    <Reference Include="$(SptPlugins)\SPTushonka.Common.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="StagePlugin" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PluginDir)" />
+  </Target>
+</Project>
