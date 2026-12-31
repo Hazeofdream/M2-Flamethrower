@@ -95,5 +95,5 @@ public record ItemSettings
     public int PriceRoubles { get; init; } = 285000;
 
     /// <summary>Chance to find one in a raid, in percent, for each of the places in loot.json.</summary>
-    public double SpawnChance { get; init; } = 2;
+    public double SpawnChance { get; init; } = 8;
 }
