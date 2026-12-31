@@ -19,13 +19,13 @@ public record FlameSettings
     public double Speed { get; init; } = 48;
 
     /// <summary>Damage each second while someone is in the stream.</summary>
-    public double DamagePerSecond { get; init; } = 1200;
+    public double DamagePerSecond { get; init; } = 700;
 
     /// <summary>Damage each second to someone who is on fire.</summary>
-    public double BurnDamagePerSecond { get; init; } = 18;
+    public double BurnDamagePerSecond { get; init; } = 12;
 
     /// <summary>How long someone keeps burning after the flames last touched them.</summary>
-    public double BurnSeconds { get; init; } = 5;
+    public double BurnSeconds { get; init; } = 3;
 
     /// <summary>How often a blob of fuel can bounce off walls and floors.</summary>
     public int Bounces { get; init; } = 2;
@@ -34,7 +34,7 @@ public record FlameSettings
     public double ReboundRange { get; init; } = 4;
 
     /// <summary>How long flames stay on a surface they hit.</summary>
-    public double SurfaceBurnSeconds { get; init; } = 3;
+    public double SurfaceBurnSeconds { get; init; } = 2;
 
     /// <summary>Share of the damage that bounced flames and burning ground do to the one who fires, 0 for none.</summary>
     public double SelfDamage { get; init; } = 0.07;
