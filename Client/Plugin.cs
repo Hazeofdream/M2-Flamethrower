@@ -13,7 +13,7 @@ using UnityEngine;
 
 namespace Flamethrower.Client
 {
-    [BepInPlugin("com.hazeofdream.m2flamethrower", "M2 Flamethrower", "1.0.1")]
+    [BepInPlugin("com.hazeofdream.m2flamethrower", "M2 Flamethrower", "1.0.2")]
     [BepInDependency(FikaHeadless, BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BasePlugin
     {
@@ -64,6 +64,8 @@ namespace Flamethrower.Client
             {
                 return;
             }
+
+            FlameSounds.Enable();
 
             // By then the game has posed every body and weapon for this frame.
             Application.add_onBeforeRender(new Action(FlameRunner.BeforeRender));

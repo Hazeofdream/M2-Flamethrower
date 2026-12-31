@@ -5,12 +5,29 @@ using System.Text;
 using Comfort.Common;
 using EFT;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Flamethrower.Client
 {
     internal static class FlameSounds
     {
         private static readonly Dictionary<string, AudioClip> Clips = new();
+
+        /// <summary>The game resets the audio before every raid, which silences clips made in code.</summary>
+        public static void Enable() => AudioSettings.add_OnAudioConfigurationChanged(new Action<bool>(_ => Forget()));
+
+        private static void Forget()
+        {
+            foreach (AudioClip clip in Clips.Values)
+            {
+                if (clip != null)
+                {
+                    Object.Destroy(clip);
+                }
+            }
+
+            Clips.Clear();
+        }
 
         public static BetterSource Play(string name, Transform at, int range, bool isLooped = false,
             BetterAudio.AudioSourceGroupType group = BetterAudio.AudioSourceGroupType.Gunshots)
