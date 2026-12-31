@@ -54,12 +54,13 @@ public class FlameLoot(
                 continue;
             }
 
-            // The server changes what it picks, so every raid gets new ones.
+            // Runs again for every raid. Rolled here, as some loot mods spawn every "always" point.
             looseLoot.AddTransformer(loot =>
             {
                 if (loot != null)
                 {
-                    loot.Spawnpoints = [.. loot.Spawnpoints ?? [], .. spots.Select((spot, i) => CreateSpawnpoint($"m2_flamethrower_{map}_{i}", spot, chance))];
+                    loot.Spawnpoints = [.. loot.Spawnpoints ?? [],
+                        .. spots.Select((spot, i) => CreateSpawnpoint($"m2_flamethrower_{map}_{i}", spot)).Where(_ => Random.Shared.NextDouble() < chance)];
                 }
 
                 return loot;
@@ -69,8 +70,8 @@ public class FlameLoot(
         return Task.CompletedTask;
     }
 
-    // "Always" points are drawn one by one by their own chance, on top of the map's usual loot.
-    private static Spawnpoint CreateSpawnpoint(string id, LootSpot spot, double chance)
+    // "Always" points come on top of the map's usual loot.
+    private static Spawnpoint CreateSpawnpoint(string id, LootSpot spot)
     {
         var wand = new SptLootItem
         {
@@ -83,7 +84,7 @@ public class FlameLoot(
         return new Spawnpoint
         {
             LocationId = id,
-            Probability = chance,
+            Probability = 1,
             Template = new SpawnpointTemplate
             {
                 Id = id,

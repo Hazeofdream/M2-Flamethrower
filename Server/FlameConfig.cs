@@ -19,10 +19,10 @@ public record FlameSettings
     public double Speed { get; init; } = 48;
 
     /// <summary>Damage each second while someone is in the stream.</summary>
-    public double DamagePerSecond { get; init; } = 640;
+    public double DamagePerSecond { get; init; } = 110;
 
     /// <summary>Damage each second to someone who is on fire.</summary>
-    public double BurnDamagePerSecond { get; init; } = 12;
+    public double BurnDamagePerSecond { get; init; } = 18;
 
     /// <summary>How long someone keeps burning after the flames last touched them.</summary>
     public double BurnSeconds { get; init; } = 3;
