@@ -13,7 +13,7 @@ using UnityEngine;
 
 namespace Flamethrower.Client
 {
-    [BepInPlugin("com.hazeofdream.m2flamethrower", "M2 Flamethrower", "1.0.2")]
+    [BepInPlugin("com.hazeofdream.m2flamethrower", "M2 Flamethrower", "1.0.3")]
     [BepInDependency(FikaHeadless, BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BasePlugin
     {
